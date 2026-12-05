@@ -12,6 +12,7 @@ import { FilterBar } from './components/FilterBar';
 import { HeaderBrand } from './components/HeaderBrand';
 import { BasemapMenu } from './components/BasemapMenu';
 import { RandoListDrawer } from './components/RandoListDrawer';
+import { RandoDetailModal } from './components/RandoDetailModal';
 
 export default function App() {
   // Format today's date (defaults to 2026-10-24 matching dataset environment)
@@ -29,6 +30,8 @@ export default function App() {
   const [disciplineFilter, setDisciplineFilter] = useState<DisciplineFilter>('ALL');
   const [selectedProvince, setSelectedProvince] = useState<string>('ALL');
   const [selectedRandoId, setSelectedRandoId] = useState<string | null>(null);
+  const [modalRandos, setModalRandos] = useState<FFBCRando[]>([]);
+  const [modalInitialRandoId, setModalInitialRandoId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [basemap, setBasemap] = useState<BasemapType>('osm');
   const [isLoading, setIsLoading] = useState(true);
@@ -113,7 +116,7 @@ export default function App() {
     });
   }, [dayEvents, disciplineFilter, selectedProvince]);
 
-  // Reset selected rando when date or filter changes if no longer visible
+  // Reset selected rando and close modal when date or filter changes if no longer visible
   useEffect(() => {
     if (selectedRandoId) {
       const stillVisible = displayedEvents.some(e => e.id === selectedRandoId);
@@ -121,10 +124,39 @@ export default function App() {
         setSelectedRandoId(null);
       }
     }
-  }, [displayedEvents, selectedRandoId]);
+    if (modalRandos.length > 0) {
+      const visibleIds = new Set(displayedEvents.map(e => e.id));
+      const remaining = modalRandos.filter(r => visibleIds.has(r.id));
+      if (remaining.length === 0) {
+        setModalRandos([]);
+        setModalInitialRandoId(null);
+      } else if (remaining.length !== modalRandos.length) {
+        setModalRandos(remaining);
+      }
+    }
+  }, [displayedEvents, selectedRandoId, modalRandos]);
 
-  const handleSelectRando = (rando: FFBCRando) => {
+  const handleSelectRandoFromDrawer = (rando: FFBCRando) => {
     setSelectedRandoId(rando.id);
+    setIsDrawerOpen(false);
+    if (typeof rando.computedLat === 'number' && typeof rando.computedLng === 'number') {
+      const key = `${rando.computedLat.toFixed(4)}_${rando.computedLng.toFixed(4)}`;
+      const coLocated = displayedEvents.filter(
+        ev =>
+          typeof ev.computedLat === 'number' &&
+          typeof ev.computedLng === 'number' &&
+          `${ev.computedLat.toFixed(4)}_${ev.computedLng.toFixed(4)}` === key
+      );
+      setModalRandos(coLocated.length > 0 ? coLocated : [rando]);
+    } else {
+      setModalRandos([rando]);
+    }
+    setModalInitialRandoId(rando.id);
+  };
+
+  const handleSelectLocationRandos = (randos: FFBCRando[]) => {
+    setModalRandos(randos);
+    setModalInitialRandoId(randos[0]?.id || null);
   };
 
   const handleResetAll = () => {
@@ -175,7 +207,8 @@ export default function App() {
         events={displayedEvents}
         selectedDate={selectedDate}
         selectedRandoId={selectedRandoId}
-        onSelectRando={handleSelectRando}
+        onSelectRando={(r) => setSelectedRandoId(r.id)}
+        onSelectLocationRandos={handleSelectLocationRandos}
         basemap={basemap}
         activeFilter={disciplineFilter}
       />
@@ -193,12 +226,22 @@ export default function App() {
         events={displayedEvents}
         selectedDate={selectedDate}
         selectedRandoId={selectedRandoId}
-        onSelectRando={handleSelectRando}
+        onSelectRando={handleSelectRandoFromDrawer}
       />
 
-      {/* 7. Exact requested footer in bottom center (version 0.13) */}
+      {/* 7. Rich Event Detail Modal matching Calendrier FFBC - Abonnement */}
+      <RandoDetailModal
+        randos={modalRandos}
+        initialRandoId={modalInitialRandoId}
+        onClose={() => {
+          setModalRandos([]);
+          setModalInitialRandoId(null);
+        }}
+      />
+
+      {/* 8. Exact requested footer in bottom center (version 1.0) */}
       <div id="footer">
-        v<sub id="version">0.14</sub> — Fabrizio de la Rusta
+        v<sub id="version">1.0</sub> — Fabrizio de la Rusta
       </div>
     </div>
   );

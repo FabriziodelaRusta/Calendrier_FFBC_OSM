@@ -37,4 +37,4 @@ export interface FFBCRando {
 
 export type DisciplineFilter = 'ALL' | 'ROUTE' | 'GRAVEL' | 'VTT' | 'MARCHE';
 
-export type BasemapType = 'osm' | 'cycle' | 'esri';
+export type BasemapType = 'opentopo' | 'osm' | 'cycle' | 'esri';

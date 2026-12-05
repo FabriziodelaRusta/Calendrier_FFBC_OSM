@@ -10,14 +10,40 @@ interface BasemapMenuProps {
 interface BasemapOption {
   id: BasemapType;
   label: string;
-  iconUrl: string;
+  iconUrl?: string;
 }
+
+const OpenTopoIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="w-6 h-6 rounded border border-slate-200 shrink-0"
+    aria-label="OpenTopoMap"
+  >
+    {/* Warm topographic parchment base */}
+    <rect width="24" height="24" rx="3" fill="#f3efe0" />
+    {/* Forested valley green tint */}
+    <path d="M0 15 Q7 12 13 15 T24 14 L24 24 L0 24 Z" fill="#cde5b5" />
+    {/* Elevation contour lines */}
+    <path d="M1 19 Q8 14 14 18 T23 16" fill="none" stroke="#8c6d46" strokeWidth="0.9" opacity="0.75" />
+    <path d="M2 14 Q9 9 15 13 T23 11" fill="none" stroke="#8c6d46" strokeWidth="0.9" opacity="0.85" />
+    <path d="M4 9 Q10 4 16 8 T22 6" fill="none" stroke="#a17c4c" strokeWidth="0.9" opacity="0.85" />
+    {/* Mountain relief silhouette */}
+    <path d="M3 18 L9.5 8.5 L14 14 L17.5 10 L22 18 Z" fill="#d9cbb3" stroke="#5d462b" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="M9.5 8.5 L11.5 11.5 L9.8 11 L8 12 Z" fill="#ffffff" opacity="0.9" />
+    {/* Summit elevation marker */}
+    <circle cx="9.5" cy="8.5" r="1.1" fill="#b45309" />
+  </svg>
+);
 
 const BASEMAP_OPTIONS: BasemapOption[] = [
   {
     id: 'osm',
     label: 'OSM Standard',
     iconUrl: 'https://fabriziodelarusta.github.io/icons/OSM.png',
+  },
+  {
+    id: 'opentopo',
+    label: 'OpenTopoMap',
   },
   {
     id: 'cycle',
@@ -66,6 +92,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
               return (
                 <button
                   key={opt.id}
+                  type="button"
                   onClick={() => {
                     onBasemapChange(opt.id);
                     setIsOpen(false);
@@ -76,14 +103,18 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                       : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <img
-                    src={opt.iconUrl}
-                    alt={opt.label}
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                    className="w-6 h-6 rounded object-cover border border-slate-200 shrink-0"
-                  />
+                  {opt.id === 'opentopo' ? (
+                    <OpenTopoIcon />
+                  ) : (
+                    <img
+                      src={opt.iconUrl}
+                      alt={opt.label}
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
+                      className="w-6 h-6 rounded object-cover border border-slate-200 shrink-0"
+                    />
+                  )}
                   <span className="truncate">{opt.label}</span>
                   {isActive && <span className="ml-auto text-blue-600 text-xs">✓</span>}
                 </button>

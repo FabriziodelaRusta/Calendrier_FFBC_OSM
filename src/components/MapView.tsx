@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { FFBCRando, BasemapType, DisciplineFilter } from '../types';
-import { generatePopupContent, generateTooltipContent } from '../utils/popupGenerator';
+import { generateTooltipContent } from '../utils/popupGenerator';
 import { matchDiscipline } from '../utils/dataLoader';
 
 interface MapViewProps {
@@ -9,11 +9,17 @@ interface MapViewProps {
   selectedDate: string;
   selectedRandoId?: string | null;
   onSelectRando?: (rando: FFBCRando) => void;
+  onSelectLocationRandos?: (randos: FFBCRando[]) => void;
   basemap: BasemapType;
   activeFilter?: DisciplineFilter;
 }
 
 const BASEMAP_TILES: Record<BasemapType, { url: string; attribution: string; maxZoom: number }> = {
+  opentopo: {
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
+    maxZoom: 17,
+  },
   osm: {
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -97,6 +103,7 @@ export const MapView: React.FC<MapViewProps> = ({
   selectedDate,
   selectedRandoId,
   onSelectRando,
+  onSelectLocationRandos,
   basemap,
   activeFilter = 'ALL',
 }) => {
@@ -292,26 +299,10 @@ export const MapView: React.FC<MapViewProps> = ({
         className: 'ffbc-leaflet-tooltip',
       });
 
-      // Rich popup on click
-      const popupHtml = randos.length === 1
-        ? generatePopupContent(randos[0])
-        : `
-          <div class="max-h-[80vh] overflow-y-auto space-y-3 pr-1">
-            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-              ${randos.length} randonnées au même lieu :
-            </div>
-            ${randos.map(r => generatePopupContent(r)).join('<div class="my-2 border-t border-slate-200"></div>')}
-          </div>
-        `;
-
-      marker.bindPopup(popupHtml, {
-        maxWidth: 360,
-        className: 'ffbc-leaflet-popup',
-        autoPanPadding: [50, 50],
-      });
-
+      // Open full detail modal on marker click (supports 1 or multiple randos at same location)
       marker.on('click', () => {
         onSelectRando?.(randos[0]);
+        onSelectLocationRandos?.(randos);
       });
 
       markersLayer.addLayer(marker);
@@ -343,13 +334,12 @@ export const MapView: React.FC<MapViewProps> = ({
     setTimeout(updateScale, 300);
   }, [events, selectedDate, activeFilter]);
 
-  // When selected rando changes externally (e.g. from drawer/list), open its popup
+  // When selected rando changes externally (e.g. from drawer/list), pan map to its marker
   useEffect(() => {
     if (!selectedRandoId) return;
     const marker = markersByIdRef.current.get(selectedRandoId);
     if (marker && mapRef.current) {
       mapRef.current.panTo(marker.getLatLng(), { animate: true });
-      marker.openPopup();
     }
   }, [selectedRandoId]);
 
